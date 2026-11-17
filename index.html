@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mitakiilab</title>
+    <link rel="icon" type="image/png" href="images/hub.png" />
+    <meta
+      name="description"
+      content="mitakiilab — links to Excboards, Workout Log, Jellyfin and Minecraft"
+    />
+    <style>
+      :root {
+        --bg: #0f1115;
+        --card: #181b22;
+        --card-hover: #20242d;
+        --border: #2a2f3a;
+        --text: #e8eaed;
+        --muted: #8a909c;
+        --accent: #6ea8fe;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f4f5f7;
+          --card: #ffffff;
+          --card-hover: #eef0f3;
+          --border: #dde0e5;
+          --text: #1a1d23;
+          --muted: #626875;
+          --accent: #2563eb;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        width: min(480px, 100%);
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        text-align: center;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .card {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1.25rem;
+        border-radius: 12px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: inherit;
+        text-decoration: none;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      a.card:hover,
+      a.card:focus-visible,
+      summary.card:hover {
+        background: var(--card-hover);
+        border-color: var(--accent);
+      }
+      .icon {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        object-fit: cover;
+      }
+      .text {
+        min-width: 0;
+      }
+      .name {
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+      .desc {
+        margin-top: 0.25rem;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      /* Minecraft dropdown */
+      details {
+        position: relative;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary .name::after {
+        content: " ▾";
+        color: var(--muted);
+      }
+      details[open] summary .name::after {
+        content: " ▴";
+      }
+      details[open] summary {
+        border-color: var(--accent);
+      }
+      .panel {
+        margin-top: 0.5rem;
+        padding: 0.75rem;
+        border-radius: 12px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        display: grid;
+        gap: 0.5rem;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .row span {
+        font-size: 0.75rem;
+        color: var(--muted);
+        width: 3.5rem;
+      }
+      code {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        padding: 0.35rem 0.5rem;
+        border-radius: 6px;
+        background: var(--bg);
+        font-size: 0.85rem;
+      }
+      button {
+        padding: 0.35rem 0.6rem;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--card-hover);
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.8rem;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>mitakiilab</h1>
+      <nav class="list" id="cards"></nav>
+      <noscript>
+        <p class="desc" style="text-align: center">
+          Enable JavaScript to see the links.
+        </p>
+      </noscript>
+    </main>
+    <script src="config.js"></script>
+    <script>
+      const el = (tag, cls, text) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      };
+
+      function cardBody(target, card) {
+        if (card.icon) {
+          const img = el("img", "icon");
+          img.src = card.icon;
+          img.alt = "";
+          img.width = img.height = 40;
+          img.addEventListener("error", () => img.remove());
+          target.append(img);
+        }
+        const text = el("div", "text");
+        text.append(el("div", "name", card.name));
+        if (card.desc) text.append(el("div", "desc", card.desc));
+        target.append(text);
+      }
+
+      function copyRow(item) {
+        const row = el("div", "row");
+        const btn = el("button", null, "Copy");
+        btn.type = "button";
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(item.value);
+            btn.textContent = "Copied";
+          } catch {
+            btn.textContent = "Failed";
+          }
+          setTimeout(() => (btn.textContent = "Copy"), 1500);
+        });
+        row.append(
+          el("span", null, item.label),
+          el("code", null, item.value),
+          btn
+        );
+        return row;
+      }
+
+      function render(card) {
+        if (card.copy) {
+          const details = el("details");
+          const summary = el("summary", "card");
+          cardBody(summary, card);
+          const panel = el("div", "panel");
+          card.copy.forEach((item) => panel.append(copyRow(item)));
+          details.append(summary, panel);
+          return details;
+        }
+        const a = el("a", "card");
+        a.href = card.href;
+        if (card.newTab) {
+          a.target = "_blank";
+          a.rel = "noopener";
+        }
+        cardBody(a, card);
+        return a;
+      }
+
+      const nav = document.getElementById("cards");
+      if (Array.isArray(window.HUB_CARDS)) {
+        window.HUB_CARDS.forEach((card) => nav.append(render(card)));
+      } else {
+        nav.append(el("p", "desc", "Could not load"));
+      }
+    </script>
+  </body>
+</html>
