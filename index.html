@@ -57,6 +57,19 @@
         flex-direction: column;
         gap: 0.5rem;
       }
+      .section {
+        margin: 1.25rem 0 0.25rem;
+        padding: 0 0.25rem 0.4rem;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .section:first-child {
+        margin-top: 0;
+      }
       .card {
         display: flex;
         align-items: center;
@@ -236,7 +249,20 @@
 
       const nav = document.getElementById("cards");
       if (Array.isArray(window.HUB_CARDS)) {
-        window.HUB_CARDS.forEach((card) => nav.append(render(card)));
+        const groups = new Map();
+        window.HUB_CARDS.forEach((card) => {
+          const key = card.section || "";
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(card);
+        });
+        if (groups.has("")) {
+          groups.get("").forEach((card) => nav.append(render(card)));
+          groups.delete("");
+        }
+        groups.forEach((cards, title) => {
+          nav.append(el("h2", "section", title));
+          cards.forEach((card) => nav.append(render(card)));
+        });
       } else {
         nav.append(el("p", "desc", "Could not load"));
       }
