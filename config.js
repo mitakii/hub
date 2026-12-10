@@ -18,6 +18,11 @@ window.HUB_CARDS = [
     href: "https://jellyfin.mitakiilab.com",
   },
   {
+    name: "OpenCloud",
+    icon: "images/opencloud.png",
+    href: "https://cloud.mitakiilab.com",
+  },
+  {
     name: "Github",
     desc: "my github page",
     icon: "images/github.svg",
